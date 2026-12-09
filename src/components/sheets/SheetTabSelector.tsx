@@ -151,7 +151,7 @@ export function SheetTabSelector({
     setLabelCriativos(selectedLabelCriativos || '');
   }, [selectedLabelCriativos]);
 
-  // Troca de aba: "Nenhuma" limpa a seleção; escolher uma aba volta a exibi-la
+  // Troca de aba: "Selecione a aba" limpa a seleção; escolher uma aba volta a exibi-la
   const handleTabChange = (key: string, setter: (value: string) => void, value: string) => {
     if (value === NONE_VALUE) {
       setter('');
@@ -244,7 +244,7 @@ export function SheetTabSelector({
                     <SelectValue placeholder="Selecione a aba" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE_VALUE}>Nenhuma</SelectItem>
+                    <SelectItem value={NONE_VALUE}>Selecione a aba</SelectItem>
                     {tabs.map((tab) => (
                       <SelectItem key={`perp-${tab.sheetId}`} value={tab.title}>
                         {tab.title}
@@ -275,7 +275,7 @@ export function SheetTabSelector({
                     <SelectValue placeholder="Selecione a aba" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE_VALUE}>Nenhuma</SelectItem>
+                    <SelectItem value={NONE_VALUE}>Selecione a aba</SelectItem>
                     {tabs.map((tab) => (
                       <SelectItem key={`dist-${tab.sheetId}`} value={tab.title}>
                         {tab.title}
@@ -306,7 +306,7 @@ export function SheetTabSelector({
                     <SelectValue placeholder="Selecione a aba" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE_VALUE}>Nenhuma</SelectItem>
+                    <SelectItem value={NONE_VALUE}>Selecione a aba</SelectItem>
                     {tabs.map((tab) => (
                       <SelectItem key={`cons-${tab.sheetId}`} value={tab.title}>
                         {tab.title}
@@ -337,7 +337,7 @@ export function SheetTabSelector({
                     <SelectValue placeholder="Selecione a aba" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE_VALUE}>Nenhuma</SelectItem>
+                    <SelectItem value={NONE_VALUE}>Selecione a aba</SelectItem>
                     {tabs.map((tab) => (
                       <SelectItem key={`crea-${tab.sheetId}`} value={tab.title}>
                         {tab.title}
@@ -368,7 +368,7 @@ export function SheetTabSelector({
                     <SelectValue placeholder="Selecione a aba" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE_VALUE}>Nenhuma</SelectItem>
+                    <SelectItem value={NONE_VALUE}>Selecione a aba</SelectItem>
                     {tabs.map((tab) => (
                       <SelectItem key={`sos-${tab.sheetId}`} value={tab.title}>
                         {tab.title}
