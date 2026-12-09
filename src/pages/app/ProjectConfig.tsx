@@ -399,6 +399,7 @@ export default function ProjectConfig() {
     labelDistribuicao,
     labelConsideracao,
     labelCriativos,
+    hiddenTabs,
   }: {
     perpetua: string;
     distribuicao: string;
@@ -409,6 +410,7 @@ export default function ProjectConfig() {
     labelDistribuicao?: string;
     labelConsideracao?: string;
     labelCriativos?: string;
+    hiddenTabs?: string[];
   }) => {
     if (!project) return;
     try {
@@ -424,6 +426,7 @@ export default function ProjectConfig() {
         label_distribuicao: labelDistribuicao || null,
         label_consideracao: labelConsideracao || null,
         label_criativos: labelCriativos || null,
+        hidden_tabs: hiddenTabs || [],
       };
       const { error } = await supabase
         .from('projects')
@@ -957,6 +960,7 @@ export default function ProjectConfig() {
                   selectedLabelDistribuicao={project.source_config?.label_distribuicao || null}
                   selectedLabelConsideracao={project.source_config?.label_consideracao || null}
                   selectedLabelCriativos={project.source_config?.label_criativos || null}
+                  selectedHiddenTabs={project.source_config?.hidden_tabs || null}
                   onSelect={handleTabsSelect}
                   onBack={() => setCurrentStep(1)}
                 />

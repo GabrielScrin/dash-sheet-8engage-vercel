@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect } from 'react';
-import { Loader2, ChevronRight } from 'lucide-react';
+import { Loader2, ChevronRight, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -31,6 +31,7 @@ interface SheetTabSelectorProps {
   selectedLabelDistribuicao?: string | null;
   selectedLabelConsideracao?: string | null;
   selectedLabelCriativos?: string | null;
+  selectedHiddenTabs?: string[] | null;
   onSelect: (selection: {
     perpetua: string;
     distribuicao: string;
@@ -41,6 +42,7 @@ interface SheetTabSelectorProps {
     labelDistribuicao?: string;
     labelConsideracao?: string;
     labelCriativos?: string;
+    hiddenTabs: string[];
   }) => void;
   onBack: () => void;
 }
@@ -57,6 +59,7 @@ export function SheetTabSelector({
   selectedLabelDistribuicao = null,
   selectedLabelConsideracao = null,
   selectedLabelCriativos = null,
+  selectedHiddenTabs = null,
   onSelect,
   onBack
 }: SheetTabSelectorProps) {
@@ -72,6 +75,15 @@ export function SheetTabSelector({
   const [labelDistribuicao, setLabelDistribuicao] = useState<string>(selectedLabelDistribuicao || '');
   const [labelConsideracao, setLabelConsideracao] = useState<string>(selectedLabelConsideracao || '');
   const [labelCriativos, setLabelCriativos] = useState<string>(selectedLabelCriativos || '');
+
+  // Abas ocultadas no preview (perpetua, descoberta, consideracao, criativos, perpetuo_sos)
+  const [hiddenTabs, setHiddenTabs] = useState<string[]>(selectedHiddenTabs || []);
+  const toggleHidden = (key: string) =>
+    setHiddenTabs((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+
+  useEffect(() => {
+    setHiddenTabs(selectedHiddenTabs || []);
+  }, [selectedHiddenTabs]);
 
   useEffect(() => {
     const fetchTabs = async () => {
@@ -157,6 +169,7 @@ export function SheetTabSelector({
       labelDistribuicao: labelDistribuicao.trim() || undefined,
       labelConsideracao: labelConsideracao.trim() || undefined,
       labelCriativos: labelCriativos.trim() || undefined,
+      hiddenTabs,
     });
   };
 
@@ -194,7 +207,13 @@ export function SheetTabSelector({
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             <Card>
               <CardContent className="p-4 space-y-2">
-                <p className="text-sm font-medium">Aba principal (Perpétuo)</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium">Aba principal (Perpétuo)</p>
+                  <Button type="button" size="sm" variant={hiddenTabs.includes('perpetua') ? 'secondary' : 'ghost'} className="h-7 gap-1 px-2 text-xs" onClick={() => toggleHidden('perpetua')}>
+                    {hiddenTabs.includes('perpetua') ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {hiddenTabs.includes('perpetua') ? 'Oculta' : 'Ocultar'}
+                  </Button>
+                </div>
                 <Select value={perpetuaTab} onValueChange={setPerpetuaTab}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a aba" />
@@ -218,7 +237,13 @@ export function SheetTabSelector({
 
             <Card>
               <CardContent className="p-4 space-y-2">
-                <p className="text-sm font-medium">Aba da Descoberta</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium">Aba da Descoberta</p>
+                  <Button type="button" size="sm" variant={hiddenTabs.includes('descoberta') ? 'secondary' : 'ghost'} className="h-7 gap-1 px-2 text-xs" onClick={() => toggleHidden('descoberta')}>
+                    {hiddenTabs.includes('descoberta') ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {hiddenTabs.includes('descoberta') ? 'Oculta' : 'Ocultar'}
+                  </Button>
+                </div>
                 <Select value={distribuicaoTab} onValueChange={setDistribuicaoTab}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a aba" />
@@ -242,7 +267,13 @@ export function SheetTabSelector({
 
             <Card>
               <CardContent className="p-4 space-y-2">
-                <p className="text-sm font-medium">Aba da Consideracao</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium">Aba da Consideracao</p>
+                  <Button type="button" size="sm" variant={hiddenTabs.includes('consideracao') ? 'secondary' : 'ghost'} className="h-7 gap-1 px-2 text-xs" onClick={() => toggleHidden('consideracao')}>
+                    {hiddenTabs.includes('consideracao') ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {hiddenTabs.includes('consideracao') ? 'Oculta' : 'Ocultar'}
+                  </Button>
+                </div>
                 <Select value={consideracaoTab} onValueChange={setConsideracaoTab}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a aba" />
@@ -266,7 +297,13 @@ export function SheetTabSelector({
 
             <Card>
               <CardContent className="p-4 space-y-2">
-                <p className="text-sm font-medium">Aba dos Criativos</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium">Aba dos Criativos</p>
+                  <Button type="button" size="sm" variant={hiddenTabs.includes('criativos') ? 'secondary' : 'ghost'} className="h-7 gap-1 px-2 text-xs" onClick={() => toggleHidden('criativos')}>
+                    {hiddenTabs.includes('criativos') ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {hiddenTabs.includes('criativos') ? 'Oculta' : 'Ocultar'}
+                  </Button>
+                </div>
                 <Select value={criativosTab} onValueChange={setCriativosTab}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a aba" />
@@ -290,7 +327,13 @@ export function SheetTabSelector({
 
             <Card>
               <CardContent className="p-4 space-y-2">
-                <p className="text-sm font-medium">Aba do Perpétuo SOS (opcional)</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium">Aba do Perpétuo SOS (opcional)</p>
+                  <Button type="button" size="sm" variant={hiddenTabs.includes('perpetuo_sos') ? 'secondary' : 'ghost'} className="h-7 gap-1 px-2 text-xs" onClick={() => toggleHidden('perpetuo_sos')}>
+                    {hiddenTabs.includes('perpetuo_sos') ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {hiddenTabs.includes('perpetuo_sos') ? 'Oculta' : 'Ocultar'}
+                  </Button>
+                </div>
                 <Select value={perpetuoSosTab} onValueChange={setPerpetuoSosTab}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a aba" />

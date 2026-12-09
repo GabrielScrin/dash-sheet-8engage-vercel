@@ -37,6 +37,7 @@ interface MetaSourceConfig {
   sheet_distribuicao?: string | null;
   sheet_consideracao?: string | null;
   sheet_criativos?: string | null;
+  hidden_tabs?: string[] | null;
   sheet_perpetuo_sos?: string | null;
   label_perpetua?: string | null;
   label_distribuicao?: string | null;
@@ -1023,8 +1024,11 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
     project?.source_type === 'sheet' && Boolean(sourceConfig?.google_ads_customer_id || sourceConfig?.google_ads_customer_name);
   const isGoogleSheetView =
     project?.source_type === 'sheet' && sheetDashboardSource === 'google';
+  // Abas ocultadas pelo usuário na etapa de conexão
+  const hiddenTabs: string[] = Array.isArray(sourceConfig?.hidden_tabs) ? (sourceConfig?.hidden_tabs as string[]) : [];
+  const isTabHidden = (key: string) => hiddenTabs.includes(key);
   const hasPerpetuoSosConfig =
-    project?.source_type === 'sheet' && Boolean(sheetPerpetuoSosName);
+    project?.source_type === 'sheet' && Boolean(sheetPerpetuoSosName) && !isTabHidden('perpetuo_sos');
 
   const sheetNames: string[] = Array.from(
     new Set(
@@ -1053,6 +1057,22 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
       setActiveTab('descoberta');
     }
   }, [activeTab, project?.source_type, sheetDashboardSource]);
+
+  // Quantidade de abas visíveis (para o layout do TabsList)
+  const visibleTabCount = isGoogleSheetView
+    ? ['descoberta', 'consideracao'].filter((k) => !isTabHidden(k)).length + 1
+    : ['perpetua', 'descoberta', 'consideracao', 'criativos'].filter((k) => !isTabHidden(k)).length +
+      (hasPerpetuoSosConfig ? 1 : 0);
+
+  // Se a aba ativa foi ocultada, vai para a primeira aba visível
+  React.useEffect(() => {
+    if (!hiddenTabs.includes(activeTab)) return;
+    const order = isGoogleSheetView
+      ? ['descoberta', 'consideracao', 'seguidores']
+      : ['perpetua', 'perpetuo_sos', 'descoberta', 'consideracao', 'criativos'];
+    const next = order.find((key) => !hiddenTabs.includes(key));
+    if (next) setActiveTab(next);
+  }, [activeTab, hiddenTabs.join('|'), isGoogleSheetView]);
 
   // We'll use a custom query to fetch all sheets in parallel
   const allSheetsQuery = useQuery({
@@ -5138,12 +5158,18 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
-        <TabsList className={`grid w-full ${isGoogleSheetView ? 'max-w-lg grid-cols-3' : hasPerpetuoSosConfig ? 'max-w-2xl grid-cols-5' : 'max-w-xl grid-cols-4'}`}>
-          {!isGoogleSheetView && <TabsTrigger value="perpetua">{sourceConfig?.label_perpetua || 'Perpétuo'}</TabsTrigger>}
+        <TabsList
+          className="grid w-full"
+          style={{
+            maxWidth: `${Math.max(visibleTabCount, 2) * 10}rem`,
+            gridTemplateColumns: `repeat(${Math.max(visibleTabCount, 1)}, minmax(0, 1fr))`,
+          }}
+        >
+          {!isGoogleSheetView && !isTabHidden('perpetua') && <TabsTrigger value="perpetua">{sourceConfig?.label_perpetua || 'Perpétuo'}</TabsTrigger>}
           {!isGoogleSheetView && hasPerpetuoSosConfig && <TabsTrigger value="perpetuo_sos">Perpétuo SOS</TabsTrigger>}
-          <TabsTrigger value="descoberta">{sourceConfig?.label_distribuicao || 'Descoberta'}</TabsTrigger>
-          <TabsTrigger value="consideracao">{sourceConfig?.label_consideracao || 'Consideracao'}</TabsTrigger>
-          {!isGoogleSheetView && <TabsTrigger value="criativos">{sourceConfig?.label_criativos || 'Criativos'}</TabsTrigger>}
+          {!isTabHidden('descoberta') && <TabsTrigger value="descoberta">{sourceConfig?.label_distribuicao || 'Descoberta'}</TabsTrigger>}
+          {!isTabHidden('consideracao') && <TabsTrigger value="consideracao">{sourceConfig?.label_consideracao || 'Consideracao'}</TabsTrigger>}
+          {!isGoogleSheetView && !isTabHidden('criativos') && <TabsTrigger value="criativos">{sourceConfig?.label_criativos || 'Criativos'}</TabsTrigger>}
           {isGoogleSheetView && (
             <TabsTrigger value="seguidores" className="gap-1.5">
               <Youtube className="h-3.5 w-3.5 text-red-500" />
