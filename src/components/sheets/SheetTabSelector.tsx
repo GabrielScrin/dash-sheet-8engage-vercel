@@ -13,6 +13,8 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
+const NONE_VALUE = '__none__';
+
 interface SheetTab {
   sheetId: number;
   title: string;
@@ -149,6 +151,16 @@ export function SheetTabSelector({
     setLabelCriativos(selectedLabelCriativos || '');
   }, [selectedLabelCriativos]);
 
+  // Troca de aba: "Nenhuma" limpa a seleção; escolher uma aba volta a exibi-la
+  const handleTabChange = (key: string, setter: (value: string) => void, value: string) => {
+    if (value === NONE_VALUE) {
+      setter('');
+      return;
+    }
+    setter(value);
+    setHiddenTabs((prev) => prev.filter((k) => k !== key));
+  };
+
   const hasAnyTab = Boolean(perpetuaTab || distribuicaoTab || consideracaoTab || criativosTab || perpetuoSosTab);
 
   const handleConfirm = () => {
@@ -172,7 +184,17 @@ export function SheetTabSelector({
       labelDistribuicao: labelDistribuicao.trim() || undefined,
       labelConsideracao: labelConsideracao.trim() || undefined,
       labelCriativos: labelCriativos.trim() || undefined,
-      hiddenTabs,
+      // Abas sem seleção também ficam ocultas
+      hiddenTabs: Array.from(
+        new Set([
+          ...hiddenTabs,
+          ...(!perpetuaTab ? ['perpetua'] : []),
+          ...(!distribuicaoTab ? ['descoberta'] : []),
+          ...(!consideracaoTab ? ['consideracao'] : []),
+          ...(!criativosTab ? ['criativos'] : []),
+          ...(!perpetuoSosTab ? ['perpetuo_sos'] : []),
+        ]),
+      ),
     });
   };
 
@@ -217,11 +239,12 @@ export function SheetTabSelector({
                     {hiddenTabs.includes('perpetua') ? 'Oculta' : 'Ocultar'}
                   </Button>
                 </div>
-                <Select value={perpetuaTab} onValueChange={setPerpetuaTab}>
+                <Select value={perpetuaTab || NONE_VALUE} onValueChange={(v) => handleTabChange('perpetua', setPerpetuaTab, v)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a aba" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={NONE_VALUE}>Nenhuma</SelectItem>
                     {tabs.map((tab) => (
                       <SelectItem key={`perp-${tab.sheetId}`} value={tab.title}>
                         {tab.title}
@@ -247,11 +270,12 @@ export function SheetTabSelector({
                     {hiddenTabs.includes('descoberta') ? 'Oculta' : 'Ocultar'}
                   </Button>
                 </div>
-                <Select value={distribuicaoTab} onValueChange={setDistribuicaoTab}>
+                <Select value={distribuicaoTab || NONE_VALUE} onValueChange={(v) => handleTabChange('descoberta', setDistribuicaoTab, v)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a aba" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={NONE_VALUE}>Nenhuma</SelectItem>
                     {tabs.map((tab) => (
                       <SelectItem key={`dist-${tab.sheetId}`} value={tab.title}>
                         {tab.title}
@@ -277,11 +301,12 @@ export function SheetTabSelector({
                     {hiddenTabs.includes('consideracao') ? 'Oculta' : 'Ocultar'}
                   </Button>
                 </div>
-                <Select value={consideracaoTab} onValueChange={setConsideracaoTab}>
+                <Select value={consideracaoTab || NONE_VALUE} onValueChange={(v) => handleTabChange('consideracao', setConsideracaoTab, v)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a aba" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={NONE_VALUE}>Nenhuma</SelectItem>
                     {tabs.map((tab) => (
                       <SelectItem key={`cons-${tab.sheetId}`} value={tab.title}>
                         {tab.title}
@@ -307,11 +332,12 @@ export function SheetTabSelector({
                     {hiddenTabs.includes('criativos') ? 'Oculta' : 'Ocultar'}
                   </Button>
                 </div>
-                <Select value={criativosTab} onValueChange={setCriativosTab}>
+                <Select value={criativosTab || NONE_VALUE} onValueChange={(v) => handleTabChange('criativos', setCriativosTab, v)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a aba" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={NONE_VALUE}>Nenhuma</SelectItem>
                     {tabs.map((tab) => (
                       <SelectItem key={`crea-${tab.sheetId}`} value={tab.title}>
                         {tab.title}
@@ -337,11 +363,12 @@ export function SheetTabSelector({
                     {hiddenTabs.includes('perpetuo_sos') ? 'Oculta' : 'Ocultar'}
                   </Button>
                 </div>
-                <Select value={perpetuoSosTab} onValueChange={setPerpetuoSosTab}>
+                <Select value={perpetuoSosTab || NONE_VALUE} onValueChange={(v) => handleTabChange('perpetuo_sos', setPerpetuoSosTab, v)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a aba" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={NONE_VALUE}>Nenhuma</SelectItem>
                     {tabs.map((tab) => (
                       <SelectItem key={`sos-${tab.sheetId}`} value={tab.title}>
                         {tab.title}

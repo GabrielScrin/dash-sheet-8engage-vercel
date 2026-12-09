@@ -1005,28 +1005,28 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
   });
 
   // 3. Fetch Sheet Data from all configured sheets
-  const sheetPerpetuaName =
+  // Abas ocultadas pelo usuário na etapa de conexão
+  const hiddenTabs: string[] = Array.isArray(sourceConfig?.hidden_tabs) ? (sourceConfig?.hidden_tabs as string[]) : [];
+  const isTabHidden = (key: string) => hiddenTabs.includes(key);
+  const sheetPerpetuaName = isTabHidden('perpetua') ? '' :
     String(sourceConfig?.sheet_perpetua || '') ||
     pickConfiguredSheetName(project?.sheet_names as string[] | null | undefined, 0, [/\bperpet/], String(project?.sheet_name || ''));
-  const sheetDistribuicaoName =
+  const sheetDistribuicaoName = isTabHidden('descoberta') ? '' :
     String(sourceConfig?.sheet_distribuicao || '') ||
     pickConfiguredSheetName(project?.sheet_names as string[] | null | undefined, 1, [/\bdescob/, /\bdistribuicao\b/, /\bdistrib/], String(project?.sheet_name || ''));
-  const sheetConsideracaoName =
+  const sheetConsideracaoName = isTabHidden('consideracao') ? '' :
     String(sourceConfig?.sheet_consideracao || '') ||
     pickConfiguredSheetName(project?.sheet_names as string[] | null | undefined, 2, [/\bconsider/], String(project?.sheet_name || ''));
-  const sheetCriativosName =
+  const sheetCriativosName = isTabHidden('criativos') ? '' :
     String(sourceConfig?.sheet_criativos || '') ||
     pickConfiguredSheetName(project?.sheet_names as string[] | null | undefined, 3, [/\bcriativ/, /\bcreative/], String(project?.sheet_name || ''));
-  const sheetPerpetuoSosName =
+  const sheetPerpetuoSosName = isTabHidden('perpetuo_sos') ? '' :
     String(sourceConfig?.sheet_perpetuo_sos || '') ||
     pickConfiguredSheetName(project?.sheet_names as string[] | null | undefined, 4, [/\bsos\b/], '');
   const hasGoogleSheetConfig =
     project?.source_type === 'sheet' && Boolean(sourceConfig?.google_ads_customer_id || sourceConfig?.google_ads_customer_name);
   const isGoogleSheetView =
     project?.source_type === 'sheet' && sheetDashboardSource === 'google';
-  // Abas ocultadas pelo usuário na etapa de conexão
-  const hiddenTabs: string[] = Array.isArray(sourceConfig?.hidden_tabs) ? (sourceConfig?.hidden_tabs as string[]) : [];
-  const isTabHidden = (key: string) => hiddenTabs.includes(key);
   const hasPerpetuoSosConfig =
     project?.source_type === 'sheet' && Boolean(sheetPerpetuoSosName) && !isTabHidden('perpetuo_sos');
 

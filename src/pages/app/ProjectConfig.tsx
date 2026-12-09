@@ -414,7 +414,19 @@ export default function ProjectConfig() {
   }) => {
     if (!project) return;
     try {
-      const sheetNames = Array.from(new Set([perpetua, distribuicao, consideracao, criativos, perpetuoSos].filter(Boolean))) as string[];
+      // Abas ocultadas ou sem seleção não entram na lista de abas selecionadas
+      const hidden = hiddenTabs || [];
+      const sheetNames = Array.from(
+        new Set(
+          [
+            hidden.includes('perpetua') ? '' : perpetua,
+            hidden.includes('descoberta') ? '' : distribuicao,
+            hidden.includes('consideracao') ? '' : consideracao,
+            hidden.includes('criativos') ? '' : criativos,
+            hidden.includes('perpetuo_sos') ? '' : perpetuoSos,
+          ].filter(Boolean),
+        ),
+      ) as string[];
       const nextSourceConfig = {
         ...(project.source_config || {}),
         sheet_perpetua: perpetua,
@@ -431,7 +443,7 @@ export default function ProjectConfig() {
       const { error } = await supabase
         .from('projects')
         .update({
-          sheet_name: perpetua,
+          sheet_name: sheetNames[0] || perpetua || null,
           sheet_names: sheetNames,
           source_config: nextSourceConfig,
         })
@@ -441,7 +453,7 @@ export default function ProjectConfig() {
 
       setProject({
         ...project,
-        sheet_name: perpetua,
+        sheet_name: sheetNames[0] || perpetua || null,
         sheet_names: sheetNames,
         source_config: nextSourceConfig,
       });
@@ -989,10 +1001,10 @@ export default function ProjectConfig() {
                 <SheetTabSelector
                   spreadsheetId={project.spreadsheet_id}
                   spreadsheetName={project.spreadsheet_name}
-                  selectedPerpetua={project.source_config?.sheet_perpetua || project.sheet_names?.[0] || null}
-                  selectedDistribuicao={project.source_config?.sheet_distribuicao || project.sheet_names?.[1] || project.sheet_names?.[0] || null}
-                  selectedConsideracao={project.source_config?.sheet_consideracao || project.sheet_names?.[2] || project.sheet_names?.[1] || project.sheet_names?.[0] || null}
-                  selectedCriativos={project.source_config?.sheet_criativos || project.sheet_names?.[3] || project.sheet_names?.[2] || project.sheet_names?.[1] || project.sheet_names?.[0] || null}
+                  selectedPerpetua={(project.source_config?.sheet_perpetua !== undefined ? (project.source_config.sheet_perpetua || null) : project.sheet_names?.[0] || null)}
+                  selectedDistribuicao={(project.source_config?.sheet_distribuicao !== undefined ? (project.source_config.sheet_distribuicao || null) : project.sheet_names?.[1] || project.sheet_names?.[0] || null)}
+                  selectedConsideracao={(project.source_config?.sheet_consideracao !== undefined ? (project.source_config.sheet_consideracao || null) : project.sheet_names?.[2] || project.sheet_names?.[1] || project.sheet_names?.[0] || null)}
+                  selectedCriativos={(project.source_config?.sheet_criativos !== undefined ? (project.source_config.sheet_criativos || null) : project.sheet_names?.[3] || project.sheet_names?.[2] || project.sheet_names?.[1] || project.sheet_names?.[0] || null)}
                   selectedPerpetuoSos={project.source_config?.sheet_perpetuo_sos || null}
                   selectedLabelPerpetua={project.source_config?.label_perpetua || null}
                   selectedLabelDistribuicao={project.source_config?.label_distribuicao || null}
