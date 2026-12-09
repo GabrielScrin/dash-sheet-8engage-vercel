@@ -33,6 +33,7 @@ interface SheetTabSelectorProps {
   selectedLabelDistribuicao?: string | null;
   selectedLabelConsideracao?: string | null;
   selectedLabelCriativos?: string | null;
+  selectedLabelPerpetuoSos?: string | null;
   selectedHiddenTabs?: string[] | null;
   onSelect: (selection: {
     perpetua: string;
@@ -44,6 +45,7 @@ interface SheetTabSelectorProps {
     labelDistribuicao?: string;
     labelConsideracao?: string;
     labelCriativos?: string;
+    labelPerpetuoSos?: string;
     hiddenTabs: string[];
   }) => void;
   onBack: () => void;
@@ -61,6 +63,7 @@ export function SheetTabSelector({
   selectedLabelDistribuicao = null,
   selectedLabelConsideracao = null,
   selectedLabelCriativos = null,
+  selectedLabelPerpetuoSos = null,
   selectedHiddenTabs = null,
   onSelect,
   onBack
@@ -77,6 +80,7 @@ export function SheetTabSelector({
   const [labelDistribuicao, setLabelDistribuicao] = useState<string>(selectedLabelDistribuicao || '');
   const [labelConsideracao, setLabelConsideracao] = useState<string>(selectedLabelConsideracao || '');
   const [labelCriativos, setLabelCriativos] = useState<string>(selectedLabelCriativos || '');
+  const [labelPerpetuoSos, setLabelPerpetuoSos] = useState<string>(selectedLabelPerpetuoSos || '');
 
   // Abas ocultadas no preview (perpetua, descoberta, consideracao, criativos, perpetuo_sos)
   const [hiddenTabs, setHiddenTabs] = useState<string[]>(selectedHiddenTabs || []);
@@ -151,6 +155,10 @@ export function SheetTabSelector({
     setLabelCriativos(selectedLabelCriativos || '');
   }, [selectedLabelCriativos]);
 
+  useEffect(() => {
+    setLabelPerpetuoSos(selectedLabelPerpetuoSos || '');
+  }, [selectedLabelPerpetuoSos]);
+
   // Troca de aba: "Selecione a aba" limpa a seleção; escolher uma aba volta a exibi-la
   const handleTabChange = (key: string, setter: (value: string) => void, value: string) => {
     if (value === NONE_VALUE) {
@@ -184,6 +192,7 @@ export function SheetTabSelector({
       labelDistribuicao: labelDistribuicao.trim() || undefined,
       labelConsideracao: labelConsideracao.trim() || undefined,
       labelCriativos: labelCriativos.trim() || undefined,
+      labelPerpetuoSos: labelPerpetuoSos.trim() || undefined,
       // Abas sem seleção também ficam ocultas
       hiddenTabs: Array.from(
         new Set([
@@ -376,6 +385,12 @@ export function SheetTabSelector({
                     ))}
                   </SelectContent>
                 </Select>
+                <Input
+                  value={labelPerpetuoSos}
+                  onChange={(e) => setLabelPerpetuoSos(e.target.value)}
+                  placeholder="Rótulo exibido no dashboard (opcional, ex: Perpétuo SOS)"
+                  className="text-xs"
+                />
               </CardContent>
             </Card>
           </div>

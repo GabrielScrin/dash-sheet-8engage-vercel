@@ -43,6 +43,7 @@ interface MetaSourceConfig {
   label_distribuicao?: string | null;
   label_consideracao?: string | null;
   label_criativos?: string | null;
+  label_perpetuo_sos?: string | null;
   [key: string]: unknown;
 }
 
@@ -5167,7 +5168,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
           }}
         >
           {!isGoogleSheetView && !isTabHidden('perpetua') && <TabsTrigger value="perpetua">{sourceConfig?.label_perpetua || 'Perpétuo'}</TabsTrigger>}
-          {!isGoogleSheetView && hasPerpetuoSosConfig && <TabsTrigger value="perpetuo_sos">Perpétuo SOS</TabsTrigger>}
+          {!isGoogleSheetView && hasPerpetuoSosConfig && <TabsTrigger value="perpetuo_sos">{sourceConfig?.label_perpetuo_sos || 'Perpétuo SOS'}</TabsTrigger>}
           {!isTabHidden('descoberta') && <TabsTrigger value="descoberta">{sourceConfig?.label_distribuicao || 'Descoberta'}</TabsTrigger>}
           {!isTabHidden('consideracao') && <TabsTrigger value="consideracao">{sourceConfig?.label_consideracao || 'Consideracao'}</TabsTrigger>}
           {!isGoogleSheetView && !isTabHidden('criativos') && <TabsTrigger value="criativos">{sourceConfig?.label_criativos || 'Criativos'}</TabsTrigger>}
