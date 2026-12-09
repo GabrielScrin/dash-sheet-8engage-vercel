@@ -149,11 +149,14 @@ export function SheetTabSelector({
     setLabelCriativos(selectedLabelCriativos || '');
   }, [selectedLabelCriativos]);
 
+  const hasAnyTab = Boolean(perpetuaTab || distribuicaoTab || consideracaoTab || criativosTab || perpetuoSosTab);
+
   const handleConfirm = () => {
-    if (!perpetuaTab || !distribuicaoTab || !consideracaoTab || !criativosTab) {
+    // Basta uma aba selecionada; as demais podem ficar vazias (ex.: ocultas)
+    if (!hasAnyTab) {
       toast({
-        title: 'Selecione as quatro abas',
-        description: 'Escolha uma aba para Perpetuo, Descoberta, Consideracao e Criativos.',
+        title: 'Selecione ao menos uma aba',
+        description: 'Escolha uma aba da planilha para continuar.',
         variant: 'destructive',
       });
       return;
@@ -356,7 +359,7 @@ export function SheetTabSelector({
         <Button variant="outline" onClick={onBack}>
           Voltar
         </Button>
-        <Button onClick={handleConfirm} disabled={!perpetuaTab || !distribuicaoTab || !consideracaoTab || !criativosTab}>
+        <Button onClick={handleConfirm} disabled={!hasAnyTab}>
           Confirmar Selecao
         </Button>
       </div>

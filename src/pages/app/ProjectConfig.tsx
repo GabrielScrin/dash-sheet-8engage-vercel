@@ -1080,10 +1080,10 @@ export default function ProjectConfig() {
       const hasDistribuicao = Boolean(project.source_config?.sheet_distribuicao);
       const hasConsideracao = Boolean(project.source_config?.sheet_consideracao);
       const hasCriativos = Boolean(project.source_config?.sheet_criativos);
-      if (!hasPerpetua || !hasDistribuicao || !hasConsideracao || !hasCriativos) {
+      if (!hasPerpetua && !hasDistribuicao && !hasConsideracao && !hasCriativos) {
         toast({
           title: 'Selecione as abas primeiro',
-          description: 'Defina as abas de Perpétuo, Descoberta, Consideracao e Criativos antes de continuar.',
+          description: 'Defina ao menos uma aba antes de continuar.',
           variant: 'destructive',
         });
         return;
