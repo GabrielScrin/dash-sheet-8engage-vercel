@@ -1045,7 +1045,8 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
   React.useEffect(() => {
     if (project?.source_type !== 'sheet') {
       if (sheetDashboardSource !== 'meta') setSheetDashboardSource('meta');
-      if (activeTab !== 'perpetua') setActiveTab('perpetua');
+      // Abas ocultadas não podem ser a aba padrão; as demais ficam livres para navegação
+      if (activeTab !== 'perpetua' && !hiddenTabs.includes('perpetua') && hiddenTabs.length === 0) setActiveTab('perpetua');
       return;
     }
 

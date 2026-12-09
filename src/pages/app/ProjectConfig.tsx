@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, ChevronRight, FileSpreadsheet, Share2, Eye, Database, Link2, Facebook, Webhook } from 'lucide-react';
+import { Check, ChevronRight, FileSpreadsheet, Share2, Eye, Database, Link2, Facebook, Webhook, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -460,6 +460,21 @@ export default function ProjectConfig() {
     }
   };
 
+  // Alterna a visibilidade de uma aba no preview (Meta Ads) e salva em source_config.hidden_tabs
+  const toggleHiddenTab = async (key: string) => {
+    if (!project) return;
+    try {
+      const current: string[] = Array.isArray(project.source_config?.hidden_tabs) ? project.source_config.hidden_tabs : [];
+      const hidden = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
+      const nextSourceConfig = { ...(project.source_config || {}), hidden_tabs: hidden };
+      const { error } = await supabase.from('projects').update({ source_config: nextSourceConfig }).eq('id', project.id);
+      if (error) throw error;
+      setProject({ ...project, source_config: nextSourceConfig });
+    } catch (error: any) {
+      toast({ title: 'Erro ao salvar visibilidade', description: error.message, variant: 'destructive' });
+    }
+  };
+
   const syncGoogleAdsProjectConfig = async (customer: GoogleAdsCustomerOption) => {
     if (!project) return;
 
@@ -788,6 +803,29 @@ export default function ProjectConfig() {
                       </Button>
                     </div>
                   )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Abas do preview</CardTitle>
+                  <CardDescription>Escolha quais abas aparecem no preview e no link público.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-2">
+                  {[
+                    ['perpetua', 'Perpétuo'],
+                    ['descoberta', 'Descoberta'],
+                    ['consideracao', 'Consideração'],
+                    ['criativos', 'Criativos'],
+                  ].map(([key, label]) => {
+                    const isHidden = (project.source_config?.hidden_tabs || []).includes(key);
+                    return (
+                      <Button key={key} type="button" size="sm" variant={isHidden ? 'secondary' : 'outline'} className="gap-1.5" onClick={() => toggleHiddenTab(key)}>
+                        {isHidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        {label}: {isHidden ? 'Oculta' : 'Ocultar'}
+                      </Button>
+                    );
+                  })}
                 </CardContent>
               </Card>
 
