@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, LayoutDashboard, ExternalLink, Settings, Trash2, MoreHorizontal, Calendar, FileSpreadsheet, Pencil } from 'lucide-react';
+import { Plus, LayoutDashboard, ExternalLink, Settings, Trash2, MoreHorizontal, Calendar, FileSpreadsheet, Pencil, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -175,7 +175,33 @@ export default function Projects() {
     }
   };
 
-  const handleDeleteProject = async (projectId: string) => {
+  // Reverte um dashboard publicado para rascunho (não desativa os links já compartilhados)
+  const handleUnpublishProject = async (projectId: string) => {
+    try {
+      const { error } = await supabase
+        .from('projects')
+        .update({ status: 'draft' })
+        .eq('id', projectId);
+
+      if (error) throw error;
+
+      setProjects((prev) =>
+        prev.map((p) => (p.id === projectId ? { ...p, status: 'draft' } : p)),
+      );
+      toast({
+        title: 'Voltou para rascunho',
+        description: 'Os links já compartilhados continuam funcionando.',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Erro ao voltar para rascunho',
+        description: error.message,
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleDeleteProject = async(projectId: string) => {
     try {
       const { error } = await supabase
         .from('projects')
@@ -388,6 +414,12 @@ export default function Projects() {
                                   Visualizar
                                 </Link>
                               </DropdownMenuItem>
+                              {project.status === 'published' && (
+                                <DropdownMenuItem onClick={() => handleUnpublishProject(project.id)}>
+                                  <Undo2 className="mr-2 h-4 w-4" />
+                                  Voltar para rascunho
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 className="text-destructive focus:text-destructive"
