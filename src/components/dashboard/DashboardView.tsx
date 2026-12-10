@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Loader2, AlertCircle, RefreshCw, ExternalLink, Image as ImageIcon, Youtube, TrendingUp } from 'lucide-react';
@@ -1223,6 +1223,20 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
     [creativeSourceRows],
   );
 
+  // Identifica o criativo de uma linha: nome do anúncio; sem essa coluna, o post
+  // (permalink); em último caso, o conjunto.
+  const getSheetCreativeName = useCallback(
+    (row: Record<string, unknown>) => {
+      const read = (key: string | null) => (key ? String(row?.[key] ?? '').trim() : '');
+      if (sheetAdNameColumnKey) return read(sheetAdNameColumnKey);
+      const permalink = read(sheetPermalinkColumnKey);
+      if (!permalink) return read(sheetAdsetNameColumnKey);
+      const postCode = permalink.match(/instagram\.com\/(?:p|reel|tv)\/([^/?#]+)/i)?.[1];
+      return postCode ? `Post ${postCode}` : permalink;
+    },
+    [sheetAdNameColumnKey, sheetAdsetNameColumnKey, sheetPermalinkColumnKey],
+  );
+
   const distributionDateColumnKey = useMemo(
     () => findColumnKey(distributionSourceRows as Array<Record<string, unknown>>, ['date', 'data', 'day', 'dia']),
     [distributionSourceRows],
@@ -2351,19 +2365,22 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
 
       // Creative Filter
       if (selectedCreative) {
-        const creativeKey =
-          (project?.source_type !== 'meta_ads' ? (sheetAdNameColumnKey || sheetAdsetNameColumnKey) : null) ||
-          Object.keys(row).find(k =>
+        const hasSheetCreativeColumn =
+          project?.source_type !== 'meta_ads' &&
+          Boolean(sheetAdNameColumnKey || sheetPermalinkColumnKey || sheetAdsetNameColumnKey);
+        if (hasSheetCreativeColumn) {
+          if (getSheetCreativeName(row) !== selectedCreative) return false;
+        } else {
+          const creativeKey = Object.keys(row).find(k =>
             k.toLowerCase().includes('criativo') || k.toLowerCase().includes('creative') || k.toLowerCase().includes('adset')
           );
-        if (creativeKey && row[creativeKey] !== selectedCreative) {
-          return false;
+          if (creativeKey && row[creativeKey] !== selectedCreative) return false;
         }
       }
 
       return true;
     });
-  }, [aggregatedMetaRows, dateRange, project?.source_type, selectedCreative, sheetAdNameColumnKey, sheetAdsetNameColumnKey, sheetDateColumnKey]);
+  }, [aggregatedMetaRows, dateRange, project?.source_type, selectedCreative, getSheetCreativeName, sheetAdNameColumnKey, sheetAdsetNameColumnKey, sheetPermalinkColumnKey, sheetDateColumnKey]);
 
   const filteredCreativeRows = useMemo(() => {
     if (project?.source_type === 'meta_ads') return [];
@@ -2391,8 +2408,8 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
       }
 
       if (selectedCreative) {
-        const creativeKey = sheetAdNameColumnKey || sheetAdsetNameColumnKey;
-        if (creativeKey && String(row?.[creativeKey] ?? '').trim() !== selectedCreative) {
+        const hasCreativeColumn = Boolean(sheetAdNameColumnKey || sheetPermalinkColumnKey || sheetAdsetNameColumnKey);
+        if (hasCreativeColumn && getSheetCreativeName(row) !== selectedCreative) {
           return false;
         }
       }
@@ -2404,8 +2421,10 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
     dateRange,
     project?.source_type,
     selectedCreative,
+    getSheetCreativeName,
     sheetAdNameColumnKey,
     sheetAdsetNameColumnKey,
+    sheetPermalinkColumnKey,
     sheetCreativeDateColumnKey,
   ]);
 
@@ -2994,11 +3013,10 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
 
   const sheetCreativeData = useMemo(() => {
     if (project?.source_type === 'meta_ads') return [];
-    if (!sheetAdNameColumnKey && !sheetAdsetNameColumnKey) return [];
-    const creativeColumnKey = sheetAdNameColumnKey || sheetAdsetNameColumnKey;
+    if (!sheetAdNameColumnKey && !sheetPermalinkColumnKey && !sheetAdsetNameColumnKey) return [];
     const byCreative = new Map<string, Record<string, unknown>>();
     for (const row of filteredCreativeRows as Array<Record<string, unknown>>) {
-      const creativeName = String((creativeColumnKey && row?.[creativeColumnKey]) ?? '').trim();
+      const creativeName = getSheetCreativeName(row);
       if (!creativeName) continue;
       const current = byCreative.get(creativeName) || {
         id: creativeName,
@@ -3115,6 +3133,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
     creativeRevenueMetricKey,
     creativeRoasMetricKey,
     project?.source_type,
+    getSheetCreativeName,
     sheetAdNameColumnKey,
     sheetAdsetNameColumnKey,
     sheetPermalinkColumnKey,
