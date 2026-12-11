@@ -107,12 +107,17 @@ export function ShareManager({ projectId, sourceType }: ShareManagerProps) {
             />
           </div>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-muted-foreground" />
-              <Label>Proteger com senha</Label>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Shield className="h-4 w-4 text-muted-foreground" />
+                <Label>Proteger com senha</Label>
+              </div>
+              <Switch checked={hasPassword} onCheckedChange={setHasPassword} />
             </div>
-            <Switch checked={hasPassword} onCheckedChange={setHasPassword} />
+            <p className="text-xs text-muted-foreground">
+              Quem abrir o link precisa digitar a senha antes de ver o dashboard. Envie a senha ao cliente junto com o link.
+            </p>
           </div>
 
           {hasPassword && (
@@ -138,12 +143,17 @@ export function ShareManager({ projectId, sourceType }: ShareManagerProps) {
             </div>
           )}
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-muted-foreground" />
-              <Label>Definir expiração</Label>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                <Label>Definir expiração</Label>
+              </div>
+              <Switch checked={hasExpiry} onCheckedChange={setHasExpiry} />
             </div>
-            <Switch checked={hasExpiry} onCheckedChange={setHasExpiry} />
+            <p className="text-xs text-muted-foreground">
+              O link para de funcionar depois do número de dias escolhido. Sem expiração, ele vale até você revogar.
+            </p>
           </div>
 
           {hasExpiry && (
@@ -169,7 +179,7 @@ export function ShareManager({ projectId, sourceType }: ShareManagerProps) {
               <Switch checked={lockSelection} onCheckedChange={setLockSelection} />
             </div>
             <p className="text-xs text-muted-foreground">
-              O cliente vê as métricas escolhidas no preview e não consegue trocar. Período e campanha continuam livres.
+              O cliente vê somente as métricas que você escolheu no preview e não consegue trocar. Período e campanha continuam livres. Abra o preview neste navegador antes de gerar o link.
             </p>
           </div>
 
@@ -195,6 +205,13 @@ export function ShareManager({ projectId, sourceType }: ShareManagerProps) {
             <CardTitle className="text-base">Links Ativos ({activeTokens.length})</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
+            <ul className="space-y-1 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+              <li><strong>Travar seleção:</strong> fixa no link as métricas que estão no preview agora.</li>
+              <li><strong>Atualizar seleção:</strong> troca as métricas de um link já travado pelas que estão no preview agora. O endereço não muda; o cliente só recarrega a página.</li>
+              <li><strong>Destravar (cadeado aberto):</strong> remove a trava e o cliente volta a poder escolher as métricas.</li>
+              <li><strong>Copiar:</strong> copia o endereço para enviar ao cliente.</li>
+              <li><strong>Revogar (lixeira):</strong> desativa o link e o cliente perde o acesso.</li>
+            </ul>
             {activeTokens.map((token) => {
               const isExpired = token.expires_at && isPast(new Date(token.expires_at));
               const isLocked = !!parseLockedSelection(token.allowed_filters);
@@ -239,6 +256,7 @@ export function ShareManager({ projectId, sourceType }: ShareManagerProps) {
                       variant="outline"
                       className="gap-1"
                       onClick={() => handleUpdateSelection(token)}
+                      title={isLocked ? 'Troca as métricas deste link pelas que estão no preview agora' : 'Fixa neste link as métricas que estão no preview agora'}
                       disabled={updateLockedSelection.isPending}
                     >
                       {isLocked ? <RefreshCw className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
@@ -248,7 +266,7 @@ export function ShareManager({ projectId, sourceType }: ShareManagerProps) {
                       <Button
                         size="sm"
                         variant="ghost"
-                        title="Destravar seleção"
+                        title="Destravar: o cliente volta a poder escolher as métricas"
                         aria-label="Destravar seleção"
                         onClick={() => updateLockedSelection.mutate({ token, selection: null })}
                         disabled={updateLockedSelection.isPending}
@@ -260,6 +278,7 @@ export function ShareManager({ projectId, sourceType }: ShareManagerProps) {
                       size="sm"
                       variant="ghost"
                       onClick={() => copyLink(token.token)}
+                      title="Copiar link"
                     >
                       <Copy className="h-4 w-4" />
                     </Button>
@@ -268,6 +287,7 @@ export function ShareManager({ projectId, sourceType }: ShareManagerProps) {
                       variant="ghost"
                       className="text-destructive hover:text-destructive"
                       onClick={() => revokeToken.mutate(token.id)}
+                      title="Revogar: o cliente perde o acesso"
                       disabled={revokeToken.isPending}
                     >
                       <Trash2 className="h-4 w-4" />
