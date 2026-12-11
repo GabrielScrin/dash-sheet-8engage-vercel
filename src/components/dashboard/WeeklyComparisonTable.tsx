@@ -37,6 +37,7 @@ interface WeeklyComparisonTableProps {
   defaultMetricColumns?: string[];
   metricColumns?: string[];
   onMetricColumnsChange?: (columns: string[]) => void;
+  locked?: boolean; // link com seleção travada: sem troca de métricas
 }
 
 type SortDirection = 'asc' | 'desc';
@@ -63,6 +64,7 @@ export function WeeklyComparisonTable({
   defaultMetricColumns = fallbackDefaultMetricColumns,
   metricColumns,
   onMetricColumnsChange,
+  locked = false,
 }: WeeklyComparisonTableProps) {
   const [sortTarget, setSortTarget] = useState<SortTarget>({ type: 'period' });
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -213,7 +215,7 @@ export function WeeklyComparisonTable({
                       className={`whitespace-nowrap min-w-[155px] px-7 ${isMeta ? '' : 'text-center'}`}
                     >
                       <div className={`flex items-center gap-2 ${isMeta ? '' : 'justify-center'}`}>
-                        {isMeta ? (
+                        {isMeta && !locked ? (
                           <Select
                             value={metricKey}
                             onValueChange={(value) => {
@@ -250,7 +252,7 @@ export function WeeklyComparisonTable({
                     </TableHead>
                   );
                 })}
-                {isMeta && (
+                {isMeta && !locked && (
                   <TableHead className="w-10 px-2">
                     <Button
                       variant="ghost"

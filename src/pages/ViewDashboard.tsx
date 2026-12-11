@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { parseLockedSelection, type LockedSelection } from '@/lib/lockedSelection';
 
 interface ValidationResult {
   valid: boolean;
@@ -17,6 +18,7 @@ interface ValidationResult {
   error?: string;
   project?: Record<string, unknown>;
   mappings?: any[];
+  allowedFilters?: Record<string, unknown> | null;
 }
 
 export default function ViewDashboard() {
@@ -30,6 +32,7 @@ export default function ViewDashboard() {
   const [tokenName, setTokenName] = useState('Dashboard');
   const [projectData, setProjectData] = useState<Record<string, unknown> | null>(null);
   const [projectMappings, setProjectMappings] = useState<any[]>([]);
+  const [lockedSelection, setLockedSelection] = useState<LockedSelection | null>(null);
 
   const validateToken = async (passwordAttempt?: string) => {
     if (!token) {
@@ -81,6 +84,7 @@ export default function ViewDashboard() {
         setTokenName(data.tokenName || 'Dashboard');
         setProjectData((data.project || null) as Record<string, unknown> | null);
         setProjectMappings(Array.isArray(data.mappings) ? data.mappings : []);
+        setLockedSelection(parseLockedSelection(data.allowedFilters));
         setStatus('validated');
         return;
       }
@@ -208,6 +212,7 @@ export default function ViewDashboard() {
           shareToken={token}
           initialProject={projectData || undefined}
           initialMappings={projectMappings}
+          lockedSelection={lockedSelection}
         />
       </main>
     </div>

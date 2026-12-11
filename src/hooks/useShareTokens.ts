@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+import type { Json } from '@/integrations/supabase/types';
+import type { LockedSelection } from '@/lib/lockedSelection';
 
 export interface ShareToken {
   id: string;
@@ -109,6 +111,41 @@ export function useShareTokens(projectId: string) {
     },
   });
 
+  // Grava (ou remove, com null) a seleção travada em um link já existente
+  const updateLockedSelection = useMutation({
+    mutationFn: async ({ token, selection }: { token: ShareToken; selection: LockedSelection | null }) => {
+      const filters: Record<string, unknown> = { ...(token.allowed_filters || {}) };
+      if (selection) filters.locked_metrics = selection;
+      else delete filters.locked_metrics;
+
+      const { data, error } = await supabase
+        .from('share_tokens')
+        .update({ allowed_filters: filters as unknown as Json })
+        .eq('id', token.id)
+        .select('id');
+
+      if (error) throw error;
+      if (!data?.length) throw new Error('Você não tem permissão para alterar este link.');
+      return selection;
+    },
+    onSuccess: (selection) => {
+      queryClient.invalidateQueries({ queryKey: ['share-tokens', projectId] });
+      toast({
+        title: selection ? 'Seleção atualizada' : 'Seleção destravada',
+        description: selection
+          ? 'O mesmo link já mostra as métricas escolhidas. O cliente só precisa recarregar a página.'
+          : 'O cliente pode voltar a trocar as métricas.',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Erro ao atualizar link',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
   const deleteToken = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
@@ -140,6 +177,7 @@ export function useShareTokens(projectId: string) {
     error: query.error,
     createToken,
     revokeToken,
+    updateLockedSelection,
     deleteToken,
   };
 }

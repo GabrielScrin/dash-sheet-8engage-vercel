@@ -16,6 +16,15 @@ import { WeeklyComparisonTable } from '@/components/dashboard/WeeklyComparisonTa
 import { CreativePerformanceTable } from '@/components/dashboard/CreativePerformanceTable';
 import { FunnelVisualization } from '@/components/dashboard/FunnelVisualization';
 import { DashboardFilters } from '@/components/dashboard/DashboardFilters';
+import {
+  applyLocked,
+  distributionColumnsStorageKey,
+  funnelTypeStorageKey,
+  readStoredFunnelType,
+  readStoredList,
+  type FunnelType,
+  type LockedSelection,
+} from '@/lib/lockedSelection';
 import { useColumnMappings } from '@/hooks/useColumnMappings';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -27,7 +36,7 @@ import { eachDayOfInterval, eachMonthOfInterval, eachWeekOfInterval, format, sta
 import { ptBR } from 'date-fns/locale';
 import { DateRange } from 'react-day-picker';
 import { useAuth } from '@/contexts/AuthContext';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 
 // Helper to safely type source_config from Json
@@ -506,30 +515,30 @@ interface DashboardViewProps {
   shareToken?: string;
   initialProject?: any;
   initialMappings?: any[];
+  lockedSelection?: LockedSelection | null;
 }
 
-export function DashboardView({ projectId, isPreview = false, shareToken, initialProject, initialMappings }: DashboardViewProps) {
+export function DashboardView({ projectId, isPreview = false, shareToken, initialProject, initialMappings, lockedSelection }: DashboardViewProps) {
+  const isLocked = !!lockedSelection;
   const { signInWithGoogle } = useAuth();
   const [activeTab, setActiveTab] = useState('perpetua');
   const [sheetDashboardSource, setSheetDashboardSource] = useState<'meta' | 'google'>('meta');
   const [selectedCreative, setSelectedCreative] = useState<string | null>(null);
   const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('week');
-  const [weeklyMetricColumns, setWeeklyMetricColumns] = useState<string[]>(['result', 'impressions', 'reach', 'cpc', 'ctr']);
-  const [creativeMetricColumns, setCreativeMetricColumns] = useState<string[]>(['post_engagement', 'hook_rate', 'hold_rate', 'cpc', 'cost_per_result']);
-  const [metaChartMetricColumns, setMetaChartMetricColumns] = useState<string[]>(['investment', 'impressions', 'clicks', 'result']);
-  const [sheetBigNumberColumns, setSheetBigNumberColumns] = useState<string[]>([]);
-  const [sheetWeeklyMetricColumns, setSheetWeeklyMetricColumns] = useState<string[]>([]);
-  const [sheetCreativeMetricColumns, setSheetCreativeMetricColumns] = useState<string[]>([]);
-  const [sheetChartMetricColumns, setSheetChartMetricColumns] = useState<string[]>([]);
-  const [distributionCreativeMetricColumns, setDistributionCreativeMetricColumns] = useState<string[]>([
-    'investment',
-    'impressions',
-    'clicks',
-    'ctr',
-    'cpc',
-  ]);
-  const [funnelType, setFunnelType] = useState<'captacao' | 'mensagem' | 'conversao'>('captacao');
+  const [weeklyColumnsState, setWeeklyMetricColumns] = useState<string[]>(['result', 'impressions', 'reach', 'cpc', 'ctr']);
+  const [creativeColumnsState, setCreativeMetricColumns] = useState<string[]>(['post_engagement', 'hook_rate', 'hold_rate', 'cpc', 'cost_per_result']);
+  const [metaChartColumnsState, setMetaChartMetricColumns] = useState<string[]>(['investment', 'impressions', 'clicks', 'result']);
+  const [sheetBigNumbersState, setSheetBigNumberColumns] = useState<string[]>([]);
+  const [sheetWeeklyColumnsState, setSheetWeeklyMetricColumns] = useState<string[]>([]);
+  const [sheetCreativeColumnsState, setSheetCreativeMetricColumns] = useState<string[]>([]);
+  const [sheetChartColumnsState, setSheetChartMetricColumns] = useState<string[]>([]);
+  const [distributionColumnsState, setDistributionCreativeMetricColumns] = useState<string[]>(() => {
+    const stored = readStoredList(distributionColumnsStorageKey(projectId));
+    return stored.length > 0 ? stored : ['investment', 'impressions', 'clicks', 'ctr', 'cpc'];
+  });
+  const [funnelTypeState, setFunnelType] = useState<FunnelType>(() => readStoredFunnelType(projectId));
+  const funnelType = lockedSelection?.funnelType ?? funnelTypeState;
   const [distributionPhase, setDistributionPhase] = useState<'all' | 'descoberta' | 'consideracao'>('all');
   const [googleReconnectRequired, setGoogleReconnectRequired] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
@@ -609,13 +618,13 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
   }, [project?.source_type, weeklyColumnsStorageKey]);
 
   React.useEffect(() => {
-    if (project?.source_type !== 'meta_ads') return;
+    if (isLocked || project?.source_type !== 'meta_ads') return;
     try {
-      window.localStorage.setItem(weeklyColumnsStorageKey, JSON.stringify(weeklyMetricColumns));
+      window.localStorage.setItem(weeklyColumnsStorageKey, JSON.stringify(weeklyColumnsState));
     } catch {
       // noop
     }
-  }, [project?.source_type, weeklyColumnsStorageKey, weeklyMetricColumns]);
+  }, [project?.source_type, weeklyColumnsStorageKey, weeklyColumnsState, isLocked]);
 
   React.useEffect(() => {
     if (project?.source_type !== 'meta_ads') return;
@@ -634,13 +643,13 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
   }, [creativeColumnsStorageKey, project?.source_type]);
 
   React.useEffect(() => {
-    if (project?.source_type !== 'meta_ads') return;
+    if (isLocked || project?.source_type !== 'meta_ads') return;
     try {
-      window.localStorage.setItem(creativeColumnsStorageKey, JSON.stringify(creativeMetricColumns));
+      window.localStorage.setItem(creativeColumnsStorageKey, JSON.stringify(creativeColumnsState));
     } catch {
       // noop
     }
-  }, [creativeColumnsStorageKey, creativeMetricColumns, project?.source_type]);
+  }, [creativeColumnsStorageKey, creativeColumnsState, project?.source_type, isLocked]);
 
   React.useEffect(() => {
     if (project?.source_type !== 'meta_ads') return;
@@ -659,35 +668,52 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
   }, [metaChartColumnsStorageKey, project?.source_type]);
 
   React.useEffect(() => {
-    if (project?.source_type !== 'meta_ads') return;
+    if (isLocked || project?.source_type !== 'meta_ads') return;
     try {
-      window.localStorage.setItem(metaChartColumnsStorageKey, JSON.stringify(metaChartMetricColumns));
+      window.localStorage.setItem(metaChartColumnsStorageKey, JSON.stringify(metaChartColumnsState));
     } catch {
       // noop
     }
-  }, [metaChartColumnsStorageKey, metaChartMetricColumns, project?.source_type]);
+  }, [metaChartColumnsStorageKey, metaChartColumnsState, project?.source_type, isLocked]);
 
   React.useEffect(() => {
-    if (project?.source_type === 'meta_ads') return;
+    if (isLocked || !project || project.source_type === 'meta_ads') return;
     try {
-      window.localStorage.setItem(sheetBigNumbersStorageKey, JSON.stringify(sheetBigNumberColumns));
-      window.localStorage.setItem(sheetWeeklyStorageKey, JSON.stringify(sheetWeeklyMetricColumns));
-      window.localStorage.setItem(sheetCreativeStorageKey, JSON.stringify(sheetCreativeMetricColumns));
-      window.localStorage.setItem(sheetChartStorageKey, JSON.stringify(sheetChartMetricColumns));
+      const entries: Array<[string, string[]]> = [
+        [sheetBigNumbersStorageKey, sheetBigNumbersState],
+        [sheetWeeklyStorageKey, sheetWeeklyColumnsState],
+        [sheetCreativeStorageKey, sheetCreativeColumnsState],
+        [sheetChartStorageKey, sheetChartColumnsState],
+      ];
+      for (const [key, columns] of entries) {
+        if (columns.length > 0) window.localStorage.setItem(key, JSON.stringify(columns));
+      }
     } catch {
       // noop
     }
   }, [
-    project?.source_type,
-    sheetBigNumberColumns,
+    isLocked,
+    project,
+    sheetBigNumbersState,
     sheetBigNumbersStorageKey,
-    sheetCreativeMetricColumns,
+    sheetCreativeColumnsState,
     sheetCreativeStorageKey,
-    sheetChartMetricColumns,
+    sheetChartColumnsState,
     sheetChartStorageKey,
-    sheetWeeklyMetricColumns,
+    sheetWeeklyColumnsState,
     sheetWeeklyStorageKey,
   ]);
+
+  // Descoberta/Consideração e funil também precisam ficar salvos para poder travar
+  React.useEffect(() => {
+    if (isLocked) return;
+    try {
+      window.localStorage.setItem(distributionColumnsStorageKey(projectId), JSON.stringify(distributionColumnsState));
+      window.localStorage.setItem(funnelTypeStorageKey(projectId), funnelTypeState);
+    } catch {
+      // noop
+    }
+  }, [distributionColumnsState, funnelTypeState, isLocked, projectId]);
 
   const metaAccountInsightsQuery = useQuery({
     queryKey: [
@@ -2069,9 +2095,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
 
     setSheetBigNumberColumns((prev) => {
       const stored = readStored(sheetBigNumbersStorageKey);
-      const seed = isPreview
-        ? sheetDefaultBigNumberColumns
-        : (prev.length > 0 ? prev : (stored.length > 0 ? stored : sheetDefaultBigNumberColumns));
+      const seed = prev.length > 0 ? prev : (stored.length > 0 ? stored : sheetDefaultBigNumberColumns);
       const migrated = [...seed];
       const purchasesKey = sheetPurchasesMetricKey || SHEET_DERIVED_PURCHASES_KEY;
       const hasPurchases = purchasesKey && migrated.includes(purchasesKey);
@@ -2097,7 +2121,6 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
     project?.source_type,
     sheetBigNumbersStorageKey,
     sheetDefaultBigNumberColumns,
-    isPreview,
     sheetChartStorageKey,
     sheetCreativeStorageKey,
     sheetMetricOptions,
@@ -2231,6 +2254,30 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
       format: getMetaMetricFormat(key),
     }));
   }, []);
+
+  // Colunas efetivas: com o link travado vale o retrato salvo, senão a escolha atual
+  const metaWeeklyColumns = useMemo(
+    () => applyLocked(lockedSelection?.weekly, metaWeeklyMetricOptions, weeklyColumnsState),
+    [lockedSelection, metaWeeklyMetricOptions, weeklyColumnsState],
+  );
+  const metaCreativeColumns = useMemo(
+    () => applyLocked(lockedSelection?.creative, metaWeeklyMetricOptions, creativeColumnsState),
+    [lockedSelection, metaWeeklyMetricOptions, creativeColumnsState],
+  );
+  const sheetWeeklyColumns = useMemo(
+    () => applyLocked(lockedSelection?.weekly, sheetMetricOptions, sheetWeeklyColumnsState),
+    [lockedSelection, sheetMetricOptions, sheetWeeklyColumnsState],
+  );
+  const sheetCreativeColumns = useMemo(
+    () => applyLocked(lockedSelection?.creative, sheetCreativeMetricOptions, sheetCreativeColumnsState),
+    [lockedSelection, sheetCreativeMetricOptions, sheetCreativeColumnsState],
+  );
+  const sheetBigNumberColumns = useMemo(
+    () => applyLocked(lockedSelection?.bigNumbers, sheetMetricOptions, sheetBigNumbersState),
+    [lockedSelection, sheetMetricOptions, sheetBigNumbersState],
+  );
+  const weeklyMetricColumns = project?.source_type === 'meta_ads' ? metaWeeklyColumns : sheetWeeklyColumns;
+  const creativeMetricColumns = project?.source_type === 'meta_ads' ? metaCreativeColumns : sheetCreativeColumns;
 
   const rowsAfterCampaignFilter = useMemo(() => {
     if (project?.source_type !== 'meta_ads') {
@@ -3565,8 +3612,11 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
     return sheetMetricOptions.filter((option) => option.format !== 'link');
   }, [metaWeeklyMetricOptions, project?.source_type, sheetMetricOptions]);
 
-  const chartMetricColumns =
-    project?.source_type === 'meta_ads' ? metaChartMetricColumns : sheetChartMetricColumns;
+  const chartMetricColumns = applyLocked(
+    lockedSelection?.chart,
+    chartMetricOptions,
+    project?.source_type === 'meta_ads' ? metaChartColumnsState : sheetChartColumnsState,
+  );
   const setChartMetricColumns =
     project?.source_type === 'meta_ads' ? setMetaChartMetricColumns : setSheetChartMetricColumns;
 
@@ -3586,7 +3636,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
       normalized.push(available[normalized.length]);
     }
     return normalized;
-  }, [chartMetricColumns, chartMetricOptions, project?.source_type]);
+  }, [chartMetricColumns.join('|'), chartMetricOptions, project?.source_type]);
 
   React.useEffect(() => {
     if (chartSeriesColumns.length === 0) return;
@@ -3809,7 +3859,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
 
   const distributionCreativeColumns = useMemo(() => {
     const available = new Set(distributionCreativeMetricOptions.map((option) => option.key));
-    const normalized = distributionCreativeMetricColumns
+    const normalized = (lockedSelection?.distributionCreative.length ? lockedSelection.distributionCreative : distributionColumnsState)
       .map((key) => String(key))
       .filter((key) => available.has(key))
       .slice(0, 5);
@@ -3824,7 +3874,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
       merged.push(fallbackKey);
     }
     return merged.slice(0, 5);
-  }, [distributionCreativeMetricColumns, distributionCreativeMetricOptions, isGoogleSheetView]);
+  }, [distributionColumnsState, distributionCreativeMetricOptions, isGoogleSheetView, lockedSelection]);
 
   const setDistributionCreativeColumnAtIndex = (index: number, value: string) => {
     setDistributionCreativeMetricColumns((prev) => {
@@ -4832,9 +4882,10 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
           selectedCreative={selectedCreative}
           onCreativeSelect={setSelectedCreative}
           isMeta
+          locked={isLocked}
           metricOptions={project?.source_type === 'meta_ads' ? (metaWeeklyMetricOptions as any) : (sheetCreativeMetricOptions as any)}
           defaultMetricColumns={project?.source_type === 'meta_ads' ? ['post_engagement', 'hook_rate', 'hold_rate', 'cpc', 'cost_per_result'] : sheetDefaultCreativeColumns}
-          metricColumns={project?.source_type === 'meta_ads' ? creativeMetricColumns : sheetCreativeMetricColumns}
+          metricColumns={creativeMetricColumns}
           onMetricColumnsChange={project?.source_type === 'meta_ads' ? setCreativeMetricColumns : setSheetCreativeMetricColumns}
         />
       </section>
@@ -4865,7 +4916,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
             <div className="space-y-3">
               {[0, 4].map((offset) => (
                 <React.Fragment key={`big-number-row-${offset}`}>
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {!isLocked && <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                     {sheetBigNumberColumns.slice(offset, offset + 4).map((metricKey, localIndex) => {
                       const index = offset + localIndex;
                       return (
@@ -4893,7 +4944,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
                         </Select>
                       );
                     })}
-                  </div>
+                  </div>}
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {bigNumbersToRender.slice(offset, offset + 4).map((kpi, localIndex) => {
                       const index = offset + localIndex;
@@ -4968,7 +5019,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
       {trendRows.length > 0 && chartMetricOptions.length > 0 && (
         <section>
           <h3 className="mb-4 text-lg font-semibold">Gráficos de Tendência</h3>
-          <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {!isLocked && <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {chartSeriesColumns.slice(0, 4).map((metricKey, index) => (
               <Select
                 key={`chart-metric-${index}`}
@@ -4993,7 +5044,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
                 </SelectContent>
               </Select>
             ))}
-          </div>
+          </div>}
           <div className="h-[320px] rounded-lg border p-2">
             <ChartContainer config={trendChartConfig} className="h-full w-full">
               <LineChart data={trendRows} margin={{ left: 8, right: 8, top: 16, bottom: 8 }}>
@@ -5011,6 +5062,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
                   />
                 ))}
                 <ChartTooltip content={<ChartTooltipContent />} />
+                {isLocked && <ChartLegend content={<ChartLegendContent />} />}
                 {chartSeriesColumns.slice(0, 4).map((metricKey, index) => (
                   <Line
                     key={metricKey}
@@ -5038,11 +5090,12 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
           <WeeklyComparisonTable
             data={project?.source_type === 'meta_ads' ? (metaWeeklyData as any) : (sheetWeeklyData as any)}
             isMeta
+            locked={isLocked}
             viewMode={viewMode}
             onViewModeChange={(v) => setViewMode(v)}
             metricOptions={project?.source_type === 'meta_ads' ? (metaWeeklyMetricOptions as any) : (sheetMetricOptions as any)}
             defaultMetricColumns={project?.source_type === 'meta_ads' ? ['result', 'impressions', 'reach', 'cpc', 'ctr'] : sheetDefaultWeeklyColumns}
-            metricColumns={project?.source_type === 'meta_ads' ? weeklyMetricColumns : sheetWeeklyMetricColumns}
+            metricColumns={weeklyMetricColumns}
             onMetricColumnsChange={project?.source_type === 'meta_ads' ? setWeeklyMetricColumns : setSheetWeeklyMetricColumns}
           />
         </section>
@@ -5056,7 +5109,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
         <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-lg font-semibold">Funil de Conversao</h3>
-            {project?.source_type === 'meta_ads' && (
+            {project?.source_type === 'meta_ads' && !isLocked && (
               <Select value={funnelType} onValueChange={(v) => setFunnelType(v as any)}>
                 <SelectTrigger className="w-[220px]">
                   <SelectValue placeholder="Tipo de funil" />
@@ -5344,7 +5397,9 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
                             const option = distributionCreativeMetricOptions.find((item) => item.key === metricKey);
                             return (
                               <th key={`${metricKey}-${index}`} className="px-4 py-3 text-center font-medium">
-                                <Select
+                                {isLocked ? (
+                                  <span>{option?.label || metricKey}</span>
+                                ) : <Select
                                   value={metricKey}
                                   onValueChange={(value) => setDistributionCreativeColumnAtIndex(index, value)}
                                 >
@@ -5358,7 +5413,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
                                       </SelectItem>
                                     ))}
                                   </SelectContent>
-                                </Select>
+                                </Select>}
                               </th>
                             );
                           })}
@@ -5628,7 +5683,9 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
                             const option = distributionCreativeMetricOptions.find((item) => item.key === metricKey);
                             return (
                               <th key={`${metricKey}-${index}`} className="px-4 py-3 text-center font-medium">
-                                <Select
+                                {isLocked ? (
+                                  <span>{option?.label || metricKey}</span>
+                                ) : <Select
                                   value={metricKey}
                                   onValueChange={(value) => setDistributionCreativeColumnAtIndex(index, value)}
                                 >
@@ -5642,7 +5699,7 @@ export function DashboardView({ projectId, isPreview = false, shareToken, initia
                                       </SelectItem>
                                     ))}
                                   </SelectContent>
-                                </Select>
+                                </Select>}
                               </th>
                             );
                           })}

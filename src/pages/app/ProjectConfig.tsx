@@ -1032,7 +1032,7 @@ export default function ProjectConfig() {
       case 4:
         return project?.id ? (
           <div className="space-y-6">
-            <ShareManager projectId={project.id} />
+            <ShareManager projectId={project.id} sourceType={project.source_type} />
             <AccessLogsPanel projectId={project.id} />
           </div>
         ) : (

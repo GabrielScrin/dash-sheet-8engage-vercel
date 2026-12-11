@@ -1,23 +1,25 @@
 import { useState } from 'react';
-import { Loader2, Link2, Copy, Trash2, Eye, EyeOff, Clock, Shield } from 'lucide-react';
+import { Loader2, Link2, Copy, Trash2, Eye, EyeOff, Clock, Shield, Lock, LockOpen, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { useShareTokens } from '@/hooks/useShareTokens';
+import { useShareTokens, type ShareToken } from '@/hooks/useShareTokens';
+import { captureSelection, parseLockedSelection } from '@/lib/lockedSelection';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNow, addDays, isPast } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 interface ShareManagerProps {
   projectId: string;
+  sourceType: string;
 }
 
-export function ShareManager({ projectId }: ShareManagerProps) {
+export function ShareManager({ projectId, sourceType }: ShareManagerProps) {
   const { toast } = useToast();
-  const { tokens, isLoading, createToken, revokeToken, deleteToken } = useShareTokens(projectId);
+  const { tokens, isLoading, createToken, revokeToken, updateLockedSelection, deleteToken } = useShareTokens(projectId);
   
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -26,7 +28,29 @@ export function ShareManager({ projectId }: ShareManagerProps) {
   const [expiryDays, setExpiryDays] = useState(30);
   const [showPassword, setShowPassword] = useState(false);
 
+  const [lockSelection, setLockSelection] = useState(false);
+
+  // Retrato da seleção do preview; avisa quando ele ainda não foi aberto
+  const getSelectionOrWarn = () => {
+    const selection = captureSelection(projectId, sourceType);
+    if (!selection) {
+      toast({
+        title: 'Abra o preview primeiro',
+        description: 'Escolha as métricas no preview deste navegador e volte aqui para travar.',
+        variant: 'destructive',
+      });
+    }
+    return selection;
+  };
+
+  const handleUpdateSelection = (token: ShareToken) => {
+    const selection = getSelectionOrWarn();
+    if (selection) updateLockedSelection.mutate({ token, selection });
+  };
+
   const handleCreateToken = async () => {
+    const selection = lockSelection ? getSelectionOrWarn() : null;
+    if (lockSelection && !selection) return;
     const expiresAt = hasExpiry ? addDays(new Date(), expiryDays).toISOString() : null;
     
     await createToken.mutateAsync({
@@ -34,6 +58,7 @@ export function ShareManager({ projectId }: ShareManagerProps) {
       name: name || 'Link de Acesso',
       password: hasPassword ? password : undefined,
       expires_at: expiresAt,
+      allowed_filters: selection ? { locked_metrics: selection } : undefined,
     });
 
     // Reset form
@@ -41,6 +66,7 @@ export function ShareManager({ projectId }: ShareManagerProps) {
     setPassword('');
     setHasPassword(false);
     setHasExpiry(false);
+    setLockSelection(false);
   };
 
   const copyLink = (token: string) => {
@@ -134,6 +160,19 @@ export function ShareManager({ projectId }: ShareManagerProps) {
             </div>
           )}
 
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Lock className="h-4 w-4 text-muted-foreground" />
+                <Label>Travar seleção de métricas</Label>
+              </div>
+              <Switch checked={lockSelection} onCheckedChange={setLockSelection} />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              O cliente vê as métricas escolhidas no preview e não consegue trocar. Período e campanha continuam livres.
+            </p>
+          </div>
+
           <Button
             onClick={handleCreateToken}
             disabled={createToken.isPending || (hasPassword && !password)}
@@ -158,6 +197,7 @@ export function ShareManager({ projectId }: ShareManagerProps) {
           <CardContent className="space-y-2">
             {activeTokens.map((token) => {
               const isExpired = token.expires_at && isPast(new Date(token.expires_at));
+              const isLocked = !!parseLockedSelection(token.allowed_filters);
               
               return (
                 <div
@@ -171,6 +211,12 @@ export function ShareManager({ projectId }: ShareManagerProps) {
                         <Badge variant="outline" className="text-xs">
                           <Shield className="h-3 w-3 mr-1" />
                           Protegido
+                        </Badge>
+                      )}
+                      {isLocked && (
+                        <Badge variant="outline" className="text-xs">
+                          <Lock className="h-3 w-3 mr-1" />
+                          Seleção travada
                         </Badge>
                       )}
                       {token.expires_at && (
@@ -187,7 +233,29 @@ export function ShareManager({ projectId }: ShareManagerProps) {
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center justify-end gap-1">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-1"
+                      onClick={() => handleUpdateSelection(token)}
+                      disabled={updateLockedSelection.isPending}
+                    >
+                      {isLocked ? <RefreshCw className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                      {isLocked ? 'Atualizar seleção' : 'Travar seleção'}
+                    </Button>
+                    {isLocked && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title="Destravar seleção"
+                        aria-label="Destravar seleção"
+                        onClick={() => updateLockedSelection.mutate({ token, selection: null })}
+                        disabled={updateLockedSelection.isPending}
+                      >
+                        <LockOpen className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="ghost"

@@ -41,6 +41,7 @@ interface CreativePerformanceTableProps {
   defaultMetricColumns?: string[];
   metricColumns?: string[];
   onMetricColumnsChange?: (columns: string[]) => void;
+  locked?: boolean; // link com seleção travada: sem troca de métricas
 }
 
 type SortDirection = 'asc' | 'desc';
@@ -66,6 +67,7 @@ export function CreativePerformanceTable({
   defaultMetricColumns = fallbackDefaultMetricColumns,
   metricColumns,
   onMetricColumnsChange,
+  locked = false,
 }: CreativePerformanceTableProps) {
   const [sortTarget, setSortTarget] = useState<SortTarget>({ type: 'metric', index: 4 });
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -203,7 +205,7 @@ export function CreativePerformanceTable({
                       className={`whitespace-nowrap min-w-[160px] px-7 ${isMeta ? '' : 'text-center'}`}
                     >
                       <div className={`flex items-center gap-2 ${isMeta ? '' : 'justify-center'}`}>
-                        {isMeta ? (
+                        {isMeta && !locked ? (
                           <Select
                             value={metricKey}
                             onValueChange={(value) => {
@@ -242,7 +244,7 @@ export function CreativePerformanceTable({
                 })}
 
                 <TableHead className="w-10 px-7">
-                  {isMeta && (
+                  {isMeta && !locked && (
                     <Button
                       variant="ghost"
                       size="icon"
